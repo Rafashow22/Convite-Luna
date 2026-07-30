@@ -1074,10 +1074,17 @@ Confirmado através do Convite Digital da Luna 🎂🦋`;
 
   /**
    * Abre o WhatsApp (web ou app) com a mensagem já preenchida.
+   * Recebe a referência de uma aba já aberta (janelaAlvo) para evitar bloqueio
+   * de pop-up em navegadores mobile, que só permitem window.open() síncrono
+   * dentro do próprio gesto de clique do usuário.
    */
-  function abrirWhatsApp(mensagem){
+  function abrirWhatsApp(mensagem, janelaAlvo){
     const url = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensagem)}`;
-    window.open(url, '_blank');
+    if(janelaAlvo && !janelaAlvo.closed){
+      janelaAlvo.location.href = url;
+    } else {
+      window.location.href = url;
+    }
   }
 
   rsvpForm.addEventListener('submit', function(e){
@@ -1085,6 +1092,11 @@ Confirmado através do Convite Digital da Luna 🎂🦋`;
 
     const dados = validarFormulario();
     if(!dados) return;
+
+    // Abre a aba/janela IMEDIATAMENTE (ainda dentro do gesto de clique),
+    // antes de qualquer atraso assíncrono, para não ser bloqueada pelo
+    // navegador (comportamento comum em Chrome/Safari mobile).
+    const janelaWhatsApp = window.open('about:blank', '_blank');
 
     rsvpSubmitBtn.classList.add('is-loading');
     rsvpSubmitBtn.disabled = true;
@@ -1095,7 +1107,7 @@ Confirmado através do Convite Digital da Luna 🎂🦋`;
       rsvpForm.classList.add('hidden-form');
       rsvpSuccess.classList.add('active');
 
-      abrirWhatsApp(mensagem);
+      abrirWhatsApp(mensagem, janelaWhatsApp);
 
       rsvpSubmitBtn.classList.remove('is-loading');
       rsvpSubmitBtn.disabled = false;
